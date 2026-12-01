@@ -28,6 +28,16 @@ jobs:
         run: |
           unzip -q SONIC_EQ_Professional_v0.7.1_cloud_build.zip -d /tmp/sonic-source
           cp -a /tmp/sonic-source/SONIC_EQ_Professional/. .
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("composeApp/build.gradle.kts")
+          s = p.read_text()
+          s = s.replace(
+              "desktopMain.dependencies { implementation(compose.desktop.currentOs) }",
+              "val desktopMain by getting { dependencies { implementation(compose.desktop.currentOs) } }"
+          )
+          p.write_text(s)
+          PY
           echo "Project source extracted:"
           find composeApp/src -type f | sort
           
