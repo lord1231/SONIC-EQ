@@ -4,9 +4,11 @@ plugins {
     id("org.jetbrains.compose")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
 kotlin {
     androidTarget()
     jvm("desktop")
+
     sourceSets {
         commonMain.dependencies {
             implementation(compose.runtime)
@@ -14,10 +16,17 @@ kotlin {
             implementation(compose.material3)
             implementation(compose.ui)
         }
-        androidMain.dependencies { implementation("androidx.activity:activity-compose:1.10.0") }
-        desktopMain.dependencies { implementation(compose.desktop.currentOs) }
+        androidMain.dependencies {
+            implementation("androidx.activity:activity-compose:1.10.0")
+        }
+        val desktopMain by getting {
+            dependencies {
+                implementation(compose.desktop.currentOs)
+            }
+        }
     }
 }
+
 android {
     namespace = "com.soniceq.app"
     compileSdk = 35
@@ -29,4 +38,9 @@ android {
         versionName = "0.6.0"
     }
 }
-compose.desktop { application { mainClass = "com.soniceq.app.MainKt" } }
+
+compose.desktop {
+    application {
+        mainClass = "com.soniceq.app.MainKt"
+    }
+}
