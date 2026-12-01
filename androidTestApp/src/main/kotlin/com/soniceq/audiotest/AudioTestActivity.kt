@@ -25,6 +25,7 @@ class AudioTestActivity : Activity() {
     private lateinit var player: AndroidPlayer
     private lateinit var am: AudioManager
     private lateinit var infoView: TextView
+    private lateinit var globalProbeView: TextView
     private lateinit var fileView: TextView
     private lateinit var deviceSpinner: Spinner
     private lateinit var seek: SeekBar
@@ -90,6 +91,19 @@ class AudioTestActivity : Activity() {
             })
         }
         root.addView(seek)
+        root.addView(button("Check system-wide audio support") {
+            globalProbeView.text = "Checking Android global audio-effect support..."
+            Thread {
+                val result = GlobalAudioEffectProbe.run()
+                runOnUiThread { globalProbeView.text = result.summary() }
+            }.start()
+        })
+        globalProbeView = TextView(this).apply {
+            text = "System-wide audio support has not been checked."
+            textSize = 12f
+            typeface = android.graphics.Typeface.MONOSPACE
+        }
+        root.addView(globalProbeView)
         infoView = TextView(this).apply { typeface = android.graphics.Typeface.MONOSPACE; textSize = 12f }
         root.addView(infoView)
         root.addView(button("Copy report to clipboard") {
