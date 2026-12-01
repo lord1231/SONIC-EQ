@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   push:
     paths:
+      - 'SONIC_EQ_Professional_v0.7.1_cloud_build.zip'
       - 'androidTestApp/**'
       - 'composeApp/src/commonMain/kotlin/com/soniceq/**'
       - 'composeApp/src/androidMain/kotlin/com/soniceq/audio/**'
@@ -23,6 +24,13 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
 
+      - name: Extract uploaded full project
+        run: |
+          unzip -q SONIC_EQ_Professional_v0.7.1_cloud_build.zip -d /tmp/sonic-source
+          cp -a /tmp/sonic-source/SONIC_EQ_Professional/. .
+          echo "Project source extracted:"
+          find composeApp/src -type f | sort
+          
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -39,7 +47,7 @@ jobs:
           yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses
           "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Build debug APK with D8
+      - name: Build debug APK
         run: gradle --no-daemon :androidTestApp:assembleDebug
 
       - name: Verify APK exists
