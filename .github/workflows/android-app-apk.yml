@@ -34,17 +34,16 @@ jobs:
           # Normalize the desktop source-set accessor used by the archived project.
           python3 - <<'PY'
           from pathlib import Path
-          import re
           p = Path("composeApp/build.gradle.kts")
           s = p.read_text()
-          s, count = re.subn(
-              r'desktopMain\\.dependencies\\s*\\{\\s*implementation\\(compose\\.desktop\\.currentOs\\)\\s*\\}',
-              'val desktopMain by getting { dependencies { implementation(compose.desktop.currentOs) } }',
-              s,
-          )
-          if count:
+          bad = "desktopMain.dependencies { implementation(compose.desktop.currentOs) }"
+          good = "val desktopMain by getting { dependencies { implementation(compose.desktop.currentOs) } }"
+          if bad in s:
+              s = s.replace(bad, good)
               p.write_text(s)
-          print(f"Normalized desktopMain accessor occurrences: {count}")
+          if bad in p.read_text():
+              raise SystemExit("desktopMain accessor was not normalized")
+          print("desktopMain accessor normalized (or already valid)")
           PY
           echo "Building module :composeApp"
           grep -n 'applicationId' composeApp/build.gradle.kts
