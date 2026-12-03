@@ -31,6 +31,21 @@ jobs:
           fi
           test -f settings.gradle.kts
           test -f composeApp/build.gradle.kts
+          # Normalize the desktop source-set accessor used by the archived project.
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("composeApp/build.gradle.kts")
+          s = p.read_text()
+          s, count = re.subn(
+              r'desktopMain\\.dependencies\\s*\\{\\s*implementation\\(compose\\.desktop\\.currentOs\\)\\s*\\}',
+              'val desktopMain by getting { dependencies { implementation(compose.desktop.currentOs) } }',
+              s,
+          )
+          if count:
+              p.write_text(s)
+          print(f"Normalized desktopMain accessor occurrences: {count}")
+          PY
           echo "Building module :composeApp"
           grep -n 'applicationId' composeApp/build.gradle.kts
           grep -n 'minSdk' composeApp/build.gradle.kts
