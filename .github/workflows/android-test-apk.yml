@@ -10,7 +10,6 @@ on:
       - 'composeApp/src/androidMain/kotlin/com/soniceq/audio/**'
       - '*.gradle.kts'
       - 'gradle.properties'
-      - '.github/workflows/android-test-apk.yml'
 
 permissions:
   contents: read
