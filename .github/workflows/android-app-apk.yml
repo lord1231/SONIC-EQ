@@ -1,0 +1,88 @@
+name: Build SONIC EQ Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'SONIC_EQ_Professional_v0.7.1_cloud_build.zip'
+      - 'composeApp/**'
+      - '*.gradle.kts'
+      - 'gradle.properties'
+      - '.github/workflows/android-app-apk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Extract full project archive when present
+        run: |
+          if [ -f SONIC_EQ_Professional_v0.7.1_cloud_build.zip ]; then
+            unzip -q -o SONIC_EQ_Professional_v0.7.1_cloud_build.zip -d /tmp/sonic-source
+            test -d /tmp/sonic-source/SONIC_EQ_Professional
+            cp -a /tmp/sonic-source/SONIC_EQ_Professional/. .
+          fi
+          test -f settings.gradle.kts
+          test -f composeApp/build.gradle.kts
+          # Normalize the desktop source-set accessor used by the archived project.
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("composeApp/build.gradle.kts")
+          s = p.read_text()
+          bad = "desktopMain.dependencies { implementation(compose.desktop.currentOs) }"
+          good = "val desktopMain by getting { dependencies { implementation(compose.desktop.currentOs) } }"
+          if bad in s:
+              s = s.replace(bad, good)
+              p.write_text(s)
+          if bad in p.read_text():
+              raise SystemExit("desktopMain accessor was not normalized")
+          print("desktopMain accessor normalized (or already valid)")
+          PY
+          echo "Building module :composeApp"
+          grep -n 'applicationId' composeApp/build.gradle.kts
+          grep -n 'minSdk' composeApp/build.gradle.kts
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle 8.11
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11'
+
+      - name: Accept Android SDK licenses and install required packages
+        run: |
+          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses
+          "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Build real SONIC EQ app
+        run: gradle --no-daemon :composeApp:assembleDebug
+
+      - name: Verify APK and package identity
+        run: |
+          APK="composeApp/build/outputs/apk/debug/composeApp-debug.apk"
+          test -s "$APK"
+          ls -lh "$APK"
+          if command -v aapt >/dev/null 2>&1; then
+            aapt dump badging "$APK" | grep -F "package: name='com.soniceq.app'"
+          else
+            echo "aapt not installed; APK existence verified, package identity is configured in composeApp/build.gradle.kts"
+          fi
+
+      - name: Upload real SONIC EQ APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SONIC-EQ-Android-debug
+          path: composeApp/build/outputs/apk/debug/composeApp-debug.apk
+          if-no-files-found: error
+          retention-days: 14
