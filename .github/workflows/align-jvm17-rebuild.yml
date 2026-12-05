@@ -1,0 +1,13 @@
+name: Rebuild SONIC EQ after JVM 17 alignment
+
+on:
+  push:
+    branches:
+      - 'fix/align-java-kotlin-jvm17'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/android-app-apk.yml
