@@ -44,6 +44,23 @@ jobs:
           if bad in p.read_text():
               raise SystemExit("desktopMain accessor was not normalized")
           print("desktopMain accessor normalized (or already valid)")
+          # The ZIP archive replaces module Gradle files, so enforce matching JVM targets after extraction.
+          p = Path("composeApp/build.gradle.kts")
+          s = p.read_text()
+          jvm_fix = """
+
+          // Keep Java and Kotlin Android compilation on the same JVM bytecode target.
+          tasks.withType<JavaCompile>().configureEach {
+              sourceCompatibility = "17"
+              targetCompatibility = "17"
+          }
+          tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+              kotlinOptions.jvmTarget = "17"
+          }
+          """
+          if 'tasks.withType<JavaCompile>().configureEach' not in s:
+              p.write_text(s.rstrip() + jvm_fix + "\\n")
+          print("Java and Kotlin JVM targets enforced at 17")
           PY
           echo "Building module :composeApp"
           grep -n 'applicationId' composeApp/build.gradle.kts
